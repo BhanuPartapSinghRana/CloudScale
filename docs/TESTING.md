@@ -13,7 +13,7 @@ Observed on 19 December 2026 on Windows using Python 3.12, Terraform 1.14.8, AWS
 | Local probe load | Passed | 4 requests/s for 15 seconds. 60 sent, 0 failed, 0 skipped, 14.84 s elapsed, 141.0 ms client p95 in one run |
 | Packaging | Passed | Linux x86_64 ZIP built with Python 3.12 wheels and RDS trust store. Archive integrity checked. JavaScript and EC2 Bash template syntax passed |
 | Terraform | Passed | Recursive format check, backend-disabled init and validate for bootstrap, dev and prod. Mock plans passed 3/3 dev and 3/3 prod for topology, CIDR rejection and minimum capacity rejection |
-| CI and Linux service startup | Pending | Workflow authored. GitHub-hosted runner, systemd and real AL2023 boot have not been exercised |
+| GitHub Actions on Linux | [Live run history](https://github.com/BhanuPartapSinghRana/CloudScale/actions/workflows/validate.yml) | The Ubuntu runner checks the application, packaging, Terraform mocks, disposable PostgreSQL, Gunicorn and responsive views. Booting Amazon Linux 2023 with systemd requires a separate instance test |
 | AWS | Pending approval | No live plan, apply, S3 locking, network reachability, TLS, RDS failover, alarms, email delivery, billing, scaling, recovery or destroy was tested |
 
 The local latency is client wall time including connection setup and local host overhead. It cannot predict ALB latency or production throughput. The browser images contain generated history. The load test used an empty real SQLite database. The PostgreSQL test ran on localhost without RDS TLS or IAM. Terraform mocks check configuration and selected invariants, and cannot prove AWS service acceptance.

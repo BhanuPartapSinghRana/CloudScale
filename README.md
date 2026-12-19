@@ -1,5 +1,7 @@
 # CloudScale
 
+[![Validate CloudScale](https://github.com/BhanuPartapSinghRana/CloudScale/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/BhanuPartapSinghRana/CloudScale/actions/workflows/validate.yml)
+
 CloudScale is a three-tier AWS application built with Terraform, Python and PostgreSQL. Its dashboard records requests, tracks latency and runs a database-backed health check. The infrastructure spans two Availability Zones and supports rolling instance replacement, private networking and automated alerts.
 
 [Architecture](#architecture) · [Run locally](#run-locally) · [Test results](#test-results) · [Deploy to AWS](docs/DEPLOY.md) · [Cost model](docs/COSTS.md) · [Operations](docs/OPERATIONS.md)
