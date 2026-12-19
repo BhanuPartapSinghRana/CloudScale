@@ -12,6 +12,24 @@ HERE = Path(__file__).resolve().parent
 INSERT = "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?)"
 
 
+def _enable_wal(conn):
+    # Two fresh workers can race to change journal mode. SQLite can report
+    # BUSY immediately for this lock upgrade despite its normal busy timeout.
+    deadline = time.monotonic() + 5
+    delay = .01
+    while True:
+        try:
+            conn.execute("PRAGMA journal_mode=WAL").fetchone()
+            return
+        except sqlite3.OperationalError as exc:
+            if getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_BUSY:
+                raise
+            if time.monotonic() + delay >= deadline:
+                raise
+            time.sleep(delay)
+            delay = min(.2, 2 * delay)
+
+
 class _WriteGroup:
     def __init__(self):
         self.rows = []
@@ -55,9 +73,13 @@ class Store:
             self._waiting = None
             self._next_prune = 0
             self._writer = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
-            self._writer.execute("PRAGMA journal_mode=WAL")
-            self._writer.executescript((HERE / "schema.sql").read_text())
-            self._writer.executescript((HERE / "sqlite_rollup.sql").read_text())
+            try:
+                _enable_wal(self._writer)
+                self._writer.executescript((HERE / "schema.sql").read_text())
+                self._writer.executescript((HERE / "sqlite_rollup.sql").read_text())
+            except Exception:
+                self._writer.close()
+                raise
             self._reader = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
             self._reader.execute("PRAGMA query_only=ON")
             self._overflow = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)

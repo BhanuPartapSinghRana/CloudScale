@@ -84,7 +84,7 @@ Open [the dashboard](http://127.0.0.1:8080), select a time window and click **Ru
 
 | Scope | Observed result |
 | --- | --- |
-| Python | 52 unit and drill simulation tests passed |
+| Python | 54 unit and drill simulation tests passed |
 | Terraform | Bootstrap, dev and prod validated. All six mock plan tests passed |
 | PostgreSQL 17 | Repeated migrations and runtime access checks passed on a disposable local server |
 | Browser | Desktop and mobile layout, live updates, filtering and health checks passed |

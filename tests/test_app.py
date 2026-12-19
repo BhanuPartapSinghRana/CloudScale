@@ -8,11 +8,11 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 from server import QueueWarnings, create_app
-from storage import Store
+from storage import Store, _enable_wal
 
 
 class DashboardTests(unittest.TestCase):
@@ -27,6 +27,42 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.client.get("/healthz").json, {"status": "ok"})
         self.assertEqual(self.client.get("/readyz").json["database"], "SQLite")
         self.assertEqual(self.client.get("/api/overview").json["count"], 1)
+
+    def test_new_workers_share_one_fresh_database(self):
+        path = self.store.path.with_name("shared.sqlite")
+        ready = threading.Barrier(4, timeout=10)
+
+        def start(index):
+            ready.wait()
+            store = Store(path)
+            try:
+                self.assertEqual(store.query("PRAGMA journal_mode"), [("wal",)])
+                store.record("/api/probe", 200, 1, f"worker-{index}", "local")
+            finally:
+                store.close()
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(start, range(4)))
+        check = Store(path)
+        self.addCleanup(check.close)
+        self.assertEqual(check.query("SELECT count(*) FROM events"), [(4,)])
+        self.assertEqual(check.query("SELECT sum(requests) FROM event_seconds"), [(4,)])
+
+    def test_journal_startup_retries_only_temporary_contention(self):
+        conn = Mock()
+        busy = sqlite3.OperationalError("database is locked")
+        busy.sqlite_errorcode = sqlite3.SQLITE_BUSY
+        conn.execute.side_effect = [busy, Mock()]
+        with patch("storage.time.sleep") as sleep:
+            _enable_wal(conn)
+            sleep.assert_called_once_with(.01)
+        conn.execute.side_effect = busy
+        with patch("storage.time.monotonic", side_effect=[0, 5]), self.assertRaises(sqlite3.OperationalError):
+            _enable_wal(conn)
+        conn.execute.side_effect = sqlite3.OperationalError("disk I/O error")
+        with patch("storage.time.sleep") as sleep, self.assertRaisesRegex(sqlite3.OperationalError, "disk"):
+            _enable_wal(conn)
+        sleep.assert_not_called()
 
     def test_local_concurrent_commits_and_reuse(self):
         def probe(_):
