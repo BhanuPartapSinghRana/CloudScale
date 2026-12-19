@@ -1,0 +1,13 @@
+#phase{background:#e0ecff;color:#174bb9;padding:9px 15px;font-size:14px;font-weight:600;border-radius:9px}
+#phase.complete{background:#d9f6eb;color:#046245}
+#phase.stale{background:#fff1db;color:#91560e}
+#curve{width:100%;height:204px;margin:13px 0}
+#comparison{color:#9a5600;font-weight:600}
+article{padding:18px 22px;font-variant-numeric:tabular-nums}
+strong{margin-top:6px}
+.stats article:nth-child(2) strong,b{color:var(--blue)}
+.log{margin-top:18px}
+.caption{gap:8px;flex-wrap:wrap}
+th,td{padding:11px 16px}
+td:first-child{font-weight:600}
+@media(max-width:640px){article{padding:12px}#curve{height:155px}.panel:not(.log){padding:16px}.row{gap:8px;flex-wrap:wrap}}

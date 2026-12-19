@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CloudScale · Service overview</title>
+  <link rel="icon" href="/static/logo.svg">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/dashboard.js"></script>
+</head>
+<body>
+  <header><nav class="wrap" aria-label="Main">
+    <a href="/" class="brand"><img width="32" height="32" src="/static/logo.svg" alt="">CloudScale</a>
+    <a href="#overview" class="tab current">Overview</a><a href="#requests" class="tab">Requests</a>
+    <span id="environment">Connecting</span>
+    <button id="live" aria-pressed="true" title="Toggle 15-second updates"><i></i><span>Live</span></button>
+  </nav></header>
+  <main class="wrap" id="overview">
+    <div class="heading">
+      <div><h1>Service overview</h1><p id="updated" aria-live="polite">Connecting to the application…</p></div>
+      <div class="actions">
+        <div class="period" role="group" aria-label="Reporting window">
+          <button data-window="15">15 min</button><button data-window="60" aria-pressed="true">1 hour</button><button data-window="360">6 hours</button>
+        </div>
+        <button class="outline" id="refresh" aria-label="Refresh metrics" title="Refresh metrics"><span data-icon="refresh"></span></button>
+      </div>
+    </div>
+    <p id="warning" role="alert" hidden></p>
+    <section class="stats" aria-label="Request metrics">
+      <article><span data-icon="traffic"></span>Requests<strong id="count">—</strong></article>
+      <article><span data-icon="check"></span>Success rate<strong id="success">—</strong></article>
+      <article><span data-icon="time"></span>Avg. latency<strong id="latency">—</strong></article>
+      <article><span data-icon="node"></span>Serving nodes<strong id="nodes">—</strong></article>
+    </section>
+    <div class="grid">
+      <section class="panel trend"><div class="row"><h2>Request volume</h2><small id="unit"></small></div>
+        <div id="plot"><svg id="chart" role="img" aria-label="Request counts over time"></svg><output id="tip" hidden></output></div>
+      </section>
+      <section class="panel health">
+        <div class="row"><h2>Service health</h2><span data-icon="pulse"></span></div>
+        <dl>
+          <div><dt>Application</dt><dd id="api">Checking</dd></div>
+          <div><dt id="engine">Database</dt><dd id="db">Checking</dd></div>
+          <div><dt>Serving zone</dt><dd id="zone">—</dd></div>
+        </dl>
+        <button id="probe"><span data-icon="play"></span>Run health check</button>
+        <small id="result" role="status"></small>
+      </section>
+    </div>
+    <section class="panel log" id="requests">
+      <div class="row"><h2>Recent requests</h2><select id="filter" aria-label="Filter by response status"><option value="all">All statuses</option><option value="ok">Successful</option><option value="error">Errors</option></select></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Time (UTC)</th><th>Endpoint</th><th>Status</th><th>Latency</th><th>Node</th><th>Zone</th></tr></thead>
+        <tbody id="records"></tbody></table></div>
+      <div class="row bottom"><small id="summary"></small><button class="outline" id="more">Show all</button></div>
+    </section>
+    <footer>CloudScale &nbsp; / &nbsp; Application telemetry · Times in UTC · Excludes static files and liveness checks</footer>
+  </main>
+</body>
+</html>

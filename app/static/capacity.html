@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CloudScale · Local capacity</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="capacity.css">
+  <script defer src="capacity.js"></script>
+</head>
+<body>
+<header><nav class="wrap">
+  <a href="/" class="brand"><img src="logo.svg" width="32" height="32" alt="">CloudScale</a>
+  <a href="/" class="tab">Overview</a><a href="#stages" class="tab current">Capacity</a>
+  <span id="environment">Local · SQLite</span>
+</nav></header>
+<main class="wrap">
+  <div class="heading"><div><h1>Local capacity test</h1><p id="note">Waiting for the first probe…</p></div>
+    <div id="phase" role="status">Waiting</div></div>
+  <section class="stats" aria-label="Current stage">
+    <article>Target · req/s<strong id="target">—</strong></article>
+    <article>Delivered · req/s<strong id="delivered">—</strong></article>
+    <article>p95 latency · ms<strong id="p95">—</strong></article>
+    <article>Failed / skipped<strong id="lost">—</strong></article>
+  </section>
+  <section class="panel">
+    <div class="row"><h2>Probe throughput</h2><small id="cpu" hidden></small><small><b>━ Delivered</b> &nbsp; ┄ Target</small></div>
+    <p id="comparison" hidden></p>
+    <svg id="curve" role="img" aria-label="Completed and target requests per second over the test"></svg>
+    <div class="row caption"><small id="vol">Waiting for dashboard data</small><small id="clock"></small></div>
+  </section>
+  <section class="panel log" id="stages">
+    <div class="row"><h2>Test stages</h2><small>Newest first</small></div>
+    <div class="scroll"><table><thead><tr>
+      <th>Stage</th><th>Target/s</th><th>Delivered/s</th><th>p95 ms</th><th>Peak / cap</th><th>Max lag ms</th><th>Failed</th><th>Busy</th><th>Late</th><th>Skipped</th><th>Result</th>
+    </tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="row"><small id="rule">Pass requires at least 99% throughput, zero errors and p95 ≤ 250 ms. A 60-second hold confirms the rate.</small></div>
+  </section>
+  <footer>CloudScale · Local /api/probe · Whole-stage metrics above the chart · Times in UTC</footer>
+</main>
+</body></html>

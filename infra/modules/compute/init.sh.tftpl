@@ -1,0 +1,74 @@
+#!/bin/bash
+set -euo pipefail
+export AWS_DEFAULT_REGION='${region}'
+export AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=10
+retry() {
+    for delay in 2 4 8 16 32; do
+        if "$@"; then return 0; fi
+        sleep "$delay"
+    done
+    "$@"
+}
+retry dnf -y install python3.12
+retry aws s3 cp '${url}' /run/cloudscale.zip --no-progress
+echo '${digest}  /run/cloudscale.zip' | sha256sum -c -
+install -d -m 0755 /opt/cloudscale
+python3.12 -m zipfile -e /run/cloudscale.zip /opt/cloudscale
+useradd --system --no-create-home --shell /sbin/nologin cloudscale
+
+meta=http://169.254.169.254/latest
+token=$(curl -fsS --retry 4 -X PUT "$meta/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+metadata() {
+    curl -fsS --retry 4 -H "X-aws-ec2-metadata-token: $token" "$meta/meta-data/$1"
+}
+zone=$(metadata placement/availability-zone)
+node=$(metadata instance-id | sha256sum | cut -c1-8)
+
+cat >/etc/systemd/system/cloudscale.service <<UNIT
+[Unit]
+Description=CloudScale API
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+[Service]
+User=cloudscale
+WorkingDirectory=/opt/cloudscale
+Environment=AWS_DEFAULT_REGION=${region} CS_ENV=${env} CS_ZONE=$zone CS_NODE=$node
+Environment=DB_HOST=${db} APP_SECRET=${secret} PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3.12 -m gunicorn --bind 0.0.0.0:8080 --workers 2 --threads 4 --timeout 35 --access-logfile - 'server:create_app()'
+Restart=always
+RestartSec=5
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+cat >/usr/local/bin/cloudscale-probe <<'SCRIPT'
+#!/bin/bash
+ok=0
+if curl -fsS --max-time 20 http://127.0.0.1:8080/readyz >/dev/null; then ok=1; fi
+aws cloudwatch put-metric-data --region '${region}' --namespace 'CloudScale/${env}' --metric-name Ready --value "$ok" --unit Count
+SCRIPT
+chmod 755 /usr/local/bin/cloudscale-probe
+cat >/etc/systemd/system/cloudscale-probe.service <<'UNIT'
+[Unit]
+After=cloudscale.service
+[Service]
+Type=oneshot
+User=cloudscale
+ExecStart=/usr/local/bin/cloudscale-probe
+UNIT
+cat >/etc/systemd/system/cloudscale-probe.timer <<'UNIT'
+[Timer]
+OnActiveSec=30s
+OnUnitActiveSec=60s
+AccuracySec=2s
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now cloudscale.service cloudscale-probe.timer
