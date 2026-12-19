@@ -39,7 +39,7 @@ def package():
     files = {p.relative_to(vendor).as_posix(): p for p in vendor.rglob("*")
              if p.is_file() and p.relative_to(vendor).parts[0] not in {"bin", "Scripts"}
              and p.name not in {"RECORD", "direct_url.json"}}
-    for name in ["server.py", "storage.py", "migrate.py", "schema.sql", "index.html",
+    for name in ["server.py", "storage.py", "migrate.py", "schema.sql", "sqlite_rollup.sql", "index.html",
                  "static/dashboard.js", "static/style.css", "static/logo.svg"]:
         files[name] = ROOT / "app" / name
     dest = OUT / "release.zip"
